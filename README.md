@@ -1,58 +1,21 @@
 # .github
 
-Org-wide defaults inherited by every Glyndor repository that doesn't define its
-own: community-health files (SECURITY, CONTRIBUTING, CODE_OF_CONDUCT, SUPPORT,
-FUNDING), issue/PR templates, the org profile, and reusable CI workflows.
+The public face of the [Glyndor](https://github.com/Glyndor) organisation and the formats its repositories share.
 
-This file is for people who maintain a Glyndor repository and want to call a
-reusable workflow. The page people see on github.com/Glyndor is
-[`profile/README.md`](profile/README.md).
+## What is here
 
-## Reusable CI workflows
+- **`profile/`**: the page shown at github.com/Glyndor.
+- **`.github/ISSUE_TEMPLATE/`** and **`.github/PULL_REQUEST_TEMPLATE.md`**: the forms a repository uses when it has none of its own.
+- **`SECURITY.md`**, **`SUPPORT.md`**, **`CONTRIBUTING.md`**, **`CODE_OF_CONDUCT.md`** and **`.github/FUNDING.yml`**: the community files GitHub shows on every repository of the organisation that does not carry its own.
 
-```yaml
-# .github/workflows/ci.yml in any Glyndor repository
-jobs:
-  rust:
-    uses: Glyndor/.github/.github/workflows/rust-ci.yml@<sha> # vX.Y.Z
-    with:
-      coverage-threshold: 70
-```
+## What is not here
 
-- **CI:** `rust-ci`, `bun-ci`, `go-ci`, `python-ci`, `shell-ci`, `powershell-ci`
-- **Supply chain:** `rust-audit`, `rust-supply-chain`, `rust-debian`, `go-audit`
-- **Fuzz:** `rust-fuzz`, `go-fuzz`
-- **Release contracts:** `installer-contract`, `release-verify`
-- **Policy gates:** `dco`, `main-guard`, `line-limit`, `workflow-lint`, `empty-diff`, `pin-policy-reusable`
-- **Freshness:** `schedule-freshness`, `dependabot-freshness`, `rust-toolchain-watch`
+Continuous integration. Every repository of the organisation owns its workflows, its tests and the names of its required checks, so a change to how one project is checked is a pull request in that project. The shared workflows this repository used to publish were retired; the `v1.x` tags, up to `v1.21.0`, still point at them for the repositories that pinned a commit.
 
-**[docs/reusables/](docs/reusables/) has a page per workflow** with its inputs,
-defaults, and the exact status-check names it emits. Read the check names before
-adding one to a ruleset: a required check is matched by name, so requiring one
-that nothing emits blocks every pull request in that repository.
+## Changing something
 
-Pin to a release **commit SHA** with the version in a comment. Dependabot bumps
-it when a newer release ships. Allowed action sources: `actions/*`, `Glyndor/*`,
-and `oven-sh/setup-bun` (needed by `bun-ci`).
+Open a pull request against `main`. Two checks run: the workflows of this repository are linted, and every commit must carry a `Signed-off-by` trailer (`git commit -s`).
 
-## How a change reaches a repository
+## License
 
-```mermaid
-flowchart LR
-  E["Edit a reusable here"] --> M["Merge to main"]
-  M --> P["Prove it on one consumer<br/>pinned at the merge SHA"]
-  P -->|green| T["Tag vX.Y.Z"]
-  T --> D["Dependabot opens a bump<br/>in each consumer"]
-  D --> C["Consumer CI passes<br/>then the pin moves"]
-  P -.->|red| E
-```
-
-The SHA pin is the buffer: a change here never reaches a repository until that
-repository's own CI has passed on it. Tag only after a real consumer is green,
-because a tag is immutable and reaches the whole organisation at once.
-
-## Versioning
-
-Releases are semver tags on `main`: **major** for a breaking change to a
-reusable's inputs or behavior, **minor** for additive changes, **patch** for
-fixes.
+[MIT](LICENSE).

@@ -1,3 +1,3 @@
-# These files govern every Glyndor repository (inherited community-health
-# files and the reusable CI workflows), so every change here is reviewed.
+# These files are the community-health files and the organisation profile that
+# every Glyndor repository shows, so every change here is reviewed.
 * @Jaro-c

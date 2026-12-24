@@ -33,8 +33,6 @@ repositories.
 | [helmly](https://github.com/Glyndor/helmly) | Rust / TypeScript | Self-hosted VPS and container manager | Apache-2.0 |
 | [helmly-agent](https://github.com/Glyndor/helmly-agent) | Rust | Hardened server-side daemon for the Helmly panel | MIT |
 | [authcore](https://github.com/Glyndor/authcore) | Go | Authentication library for Go | MIT |
-| [specio](https://github.com/Glyndor/specio) | TypeScript | Chrome/Chromium extension that detects the technologies behind a web page | MIT |
-| [viden](https://github.com/Glyndor/viden) | TypeScript | Browser extension that detects and downloads the video playing on a page | MIT |
 
 ## Trust
 
