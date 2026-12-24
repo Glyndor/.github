@@ -1,8 +1,7 @@
 name: DCO
 
-# Self-CI: this repo requires a Signed-off-by trailer on every commit, so it
-# runs its own reusable dco.yml on its pull requests (dogfooding the gate it
-# ships to every other Glyndor repository).
+# Every commit of a pull request must carry a Signed-off-by trailer.
+# The check calls the reusable workflow in this repository, reusable-dco.yml.
 
 on:
   pull_request:
@@ -12,4 +11,4 @@ permissions:
 
 jobs:
   dco:
-    uses: ./.github/workflows/dco.yml
+    uses: ./.github/workflows/reusable-dco.yml

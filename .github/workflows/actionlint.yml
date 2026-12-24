@@ -1,10 +1,8 @@
 name: Actionlint
 
-# Self-CI for this repo: the reusable workflows here have org-wide blast radius,
-# so validate them before they reach consumers. actionlint checks workflow YAML,
-# ${{ }} expressions, action references and (via shellcheck) the run: scripts.
-# Installed with `go install` to keep to GitHub-owned actions only — no
-# third-party action, matching how go-audit installs its tools.
+# Lints the workflow files of this repository with actionlint, which also runs
+# shellcheck over the run: scripts. Both tools come from their release tarballs,
+# and each tarball is checked against a pinned sha256 before anything is extracted.
 
 on:
   push:
@@ -22,12 +20,13 @@ concurrency:
 jobs:
   actionlint:
     name: actionlint
-    runs-on: ubuntu-latest
+    # The image is named, so a new one arrives as a commit and not overnight.
+    runs-on: ubuntu-26.04
+    # The same steps measured 15 to 28 seconds; ten minutes is a bound, not a target.
+    timeout-minutes: 10
     env:
       ACTIONLINT_VERSION: v1.7.12
-      # Keep in step with the shellcheck-version/shellcheck-sha256 defaults in
-      # shell-ci.yml and workflow-lint.yml: this repository should not lint
-      # itself to a weaker standard than the one it ships to consumers.
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
       SHELLCHECK_VERSION: v0.11.0
       SHELLCHECK_SHA256: 8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
     steps:
@@ -35,30 +34,29 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version: "1.26"
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: actionlint-cache
-        with:
-          path: ~/go/bin/actionlint
-          key: actionlint-${{ runner.os }}-${{ env.ACTIONLINT_VERSION }}
-
       - name: Install actionlint
-        if: steps.actionlint-cache.outputs.cache-hit != 'true'
-        run: go install "github.com/rhysd/actionlint/cmd/actionlint@${ACTIONLINT_VERSION}"
+        run: |
+          set -euo pipefail
+          # The release's own binary, pinned by tag and checked against its
+          # sha256 before it is extracted.
+          dir="$RUNNER_TEMP/actionlint-bin"
+          tarball="$RUNNER_TEMP/actionlint.tar.gz"
+          mkdir -p "$dir"
+          curl -sSfL --proto =https --proto-redir =https --connect-timeout 10 --max-time 120 --max-filesize 16777216 -o "$tarball" \
+            "https://github.com/rhysd/actionlint/releases/download/${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION#v}_linux_amd64.tar.gz"
+          printf '%s  %s\n' "$ACTIONLINT_SHA256" "$tarball" | sha256sum -c -
+          tar -xz -f "$tarball" -C "$dir" actionlint
+          echo "$dir" >> "$GITHUB_PATH"
 
       - name: Install shellcheck
         run: |
           set -euo pipefail
-          # actionlint's embedded shellcheck pass otherwise falls back to the
-          # runner image's floating shellcheck, which is exactly what the
-          # workflow-lint reusable installs a pinned, verified one to avoid.
+          # Pinned by tag rather than whatever the runner image preinstalls, and
+          # checked against the release's sha256 before extraction.
           dir="$RUNNER_TEMP/shellcheck-bin"
           tarball="$RUNNER_TEMP/shellcheck.tar.xz"
           mkdir -p "$dir"
-          curl -sSfL -o "$tarball" \
+          curl -sSfL --proto =https --proto-redir =https --connect-timeout 10 --max-time 120 --max-filesize 16777216 -o "$tarball" \
             "https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/shellcheck-${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
           printf '%s  %s\n' "$SHELLCHECK_SHA256" "$tarball" | sha256sum -c -
           tar -xJ -f "$tarball" -C "$dir" --strip-components=1 "shellcheck-${SHELLCHECK_VERSION}/shellcheck"
@@ -68,14 +66,4 @@ jobs:
       - name: Run actionlint
         env:
           SHELLCHECK_BIN: ${{ env.SHELLCHECK_BIN }}
-        # `-ignore 'workflow_(repository|sha)'` is a tooling-lag workaround.
-        # actionlint v1.7.12 (the version pinned here, March 2026) does not
-        # yet know about `job.workflow_repository` / `job.workflow_sha`,
-        # which GitHub added specifically so reusables could check out
-        # their own source at the SHA the caller pinned (staff-confirmed
-        # in community#31054 on 2026-04-23, after this actionlint version).
-        # The properties are documented at docs.github.com/en/actions/learn-github-actions/contexts
-        # (table: `job.workflow_*`) and evaluate correctly at runtime; this
-        # filter only suppresses the false-positive until the org bumps
-        # actionlint. Drop the `-ignore` then.
-        run: actionlint -color "-shellcheck=${SHELLCHECK_BIN}" -ignore 'workflow_(repository|sha)'
+        run: actionlint -color "-shellcheck=${SHELLCHECK_BIN}"

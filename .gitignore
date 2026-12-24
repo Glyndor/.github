@@ -1,7 +1,3 @@
 # OS
 .DS_Store
 Thumbs.db
-
-# Python — scripts/ holds the docs generator; running it leaves bytecode behind
-__pycache__/
-*.py[cod]

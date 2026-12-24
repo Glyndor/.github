@@ -1,9 +1,8 @@
 version: 2
 
 updates:
-  # Keep the SHA-pinned actions in the reusable workflows current. Every
-  # consumer inherits whatever is pinned here the moment it adopts a new tag,
-  # so a stale action in this repository is a stale action org-wide.
+  # Keep the SHA-pinned actions in this repository's workflows current. Each
+  # pin is a commit, and Dependabot is what moves it to a newer release.
   #
   # A valid file is not proof this runs. Version updates are registered from
   # the config on the default branch, and that registration can be lost: this
